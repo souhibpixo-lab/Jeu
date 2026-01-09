@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu Subway - Éviter les Obstacles</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.5);
+            color: #FFD700;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            opacity: 0.9;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            gap: 20px;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .score-container, .high-score-container, .lives-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 1.2rem;
+        }
+        
+        .score-value, .high-score-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #FFD700;
+        }
+        
+        .lives {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .heart {
+            color: #ff4757;
+            font-size: 1.8rem;
+        }
+        
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            background-color: #1e3c72;
+            background-image: 
+                linear-gradient(to right, #2a5298 1px, transparent 1px),
+                linear-gradient(to bottom, #2a5298 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        button {
+            background: linear-gradient(to bottom, #FFD700, #FF8C00);
+            color: #333;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button#start-btn {
+            background: linear-gradient(to bottom, #00b09b, #96c93d);
+            color: white;
+        }
+        
+        button#jump-btn {
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .instructions {
+            background-color: rgba(0, 0, 0, 0.6);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        .instructions h2 {
+            color: #FFD700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .instructions-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instruction-item i {
+            color: #FFD700;
+            font-size: 1.5rem;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: 10px;
+        }
+        
+        .game-over h2 {
+            font-size: 3.5rem;
+            color: #ff4757;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 71, 87, 0.7);
+        }
+        
+        .game-over p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+        
+        .mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .mobile-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            color: white;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .game-wrapper {
+                height: 350px;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            button {
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+            
+            .mobile-controls {
+                display: flex;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .game-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .game-wrapper {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-subway"></i> Jeu Subway</h1>
+        <p class="subtitle">Évitez les obstacles en sautant pour marquer des points !</p>
+    </div>
+    
+    <div class="game-container">
+        <div class="game-info">
+            <div class="score-container">
+                <span>SCORE</span>
+                <div class="score-value" id="score">0</div>
+            </div>
+            
+            <div class="high-score-container">
+                <span>MEILLEUR SCORE</span>
+                <div class="high-score-value" id="high-score">0</div>
+            </div>
+            
+            <div class="lives-container">
+                <span>VIES</span>
+                <div class="lives" id="lives">
+                    <i class="fas fa-heart heart"></i>
+                    <i class="fas fa-heart heart"></i>
+                    <i class="fas fa-heart heart"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-wrapper">
+            <canvas id="game-canvas" width="800" height="400"></canvas>
+            
+            <div class="game-over" id="game-over">
+                <h2>GAME OVER</h2>
+                <p>Votre score : <span id="final-score">0</span></p>
+                <button id="restart-btn"><i class="fas fa-redo"></i> Rejouer</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="start-btn"><i class="fas fa-play"></i> Commencer</button>
+            <button id="jump-btn"><i class="fas fa-arrow-up"></i> Sauter (ESPACE)</button>
+            <button id="pause-btn"><i class="fas fa-pause"></i> Pause (P)</button>
+        </div>
+        
+        <div class="mobile-controls">
+            <div class="mobile-btn" id="mobile-jump">
+                <i class="fas fa-arrow-up"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h2><i class="fas fa-info-circle"></i> Comment jouer</h2>
+        <div class="instructions-list">
+            <div class="instruction-item">
+                <i class="fas fa-space-shuttle"></i>
+                <span>Appuyez sur ESPACE ou cliquez sur SAUTER pour éviter les obstacles</span>
+            </div>
+            <div class="instruction-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>La vitesse augmente au fur et à mesure que votre score s'améliore</span>
+            </div>
+            <div class="instruction-item">
+                <i class="fas fa-heartbeat"></i>
+                <span>Vous avez 3 vies. Chaque collision vous enlève une vie</span>
+            </div>
+            <div class="instruction-item">
+                <i class="fas fa-pause"></i>
+                <span>Appuyez sur P pour mettre le jeu en pause</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Éléments du DOM
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('high-score');
+        const livesElement = document.getElementById('lives');
+        const startButton = document.getElementById('start-btn');
+        const jumpButton = document.getElementById('jump-btn');
+        const pauseButton = document.getElementById('pause-btn');
+        const restartButton = document.getElementById('restart-btn');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+        const mobileJumpButton = document.getElementById('mobile-jump');
+        
+        // Variables du jeu
+        let gameRunning = false;
+        let gamePaused = false;
+        let score = 0;
+        let highScore = localStorage.getItem('subwayHighScore') || 0;
+        let lives = 3;
+        let gameSpeed = 5;
+        let frames = 0;
+        
+        // Initialisation des éléments d'affichage
+        highScoreElement.textContent = highScore;
+        
+        // Classe du joueur
+        class Player {
+            constructor() {
+                this.width = 40;
+                this.height = 60;
+                this.x = 100;
+                this.y = canvas.height - this.height - 30;
+                this.jumping = false;
+                this.jumpVelocity = 0;
+                this.gravity = 0.8;
+                this.jumpPower = -15;
+                this.color = '#FFD700';
+            }
+            
+            draw() {
+                // Corps du personnage
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Tête
+                ctx.fillStyle = '#FFA500';
+                ctx.fillRect(this.x + 5, this.y - 15, this.width - 10, 15);
+                
+                // Yeux
+                ctx.fillStyle = 'white';
+                ctx.fillRect(this.x + 10, this.y - 10, 8, 5);
+                ctx.fillRect(this.x + this.width - 18, this.y - 10, 8, 5);
+                
+                ctx.fillStyle = 'black';
+                ctx.fillRect(this.x + 12, this.y - 8, 4, 3);
+                ctx.fillRect(this.x + this.width - 16, this.y - 8, 4, 3);
+                
+                // Jambes
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x + 5, this.y + this.height, 10, 10);
+                ctx.fillRect(this.x + this.width - 15, this.y + this.height, 10, 10);
+            }
+            
+            jump() {
+                if (!this.jumping) {
+                    this.jumping = true;
+                    this.jumpVelocity = this.jumpPower;
+                }
+            }
+            
+            update() {
+                // Appliquer la gravité
+                if (this.jumping) {
+                    this.y += this.jumpVelocity;
+                    this.jumpVelocity += this.gravity;
+                    
+                    // Vérifier si le joueur touche le sol
+                    if (this.y > canvas.height - this.height - 30) {
+                        this.y = canvas.height - this.height - 30;
+                        this.jumping = false;
+                        this.jumpVelocity = 0;
+                    }
+                }
+            }
+            
+            reset() {
+                this.y = canvas.height - this.height - 30;
+                this.jumping = false;
+                this.jumpVelocity = 0;
+            }
+        }
+        
+        // Classe des obstacles
+        class Obstacle {
+            constructor() {
+                this.width = 30;
+                this.height = 50;
+                this.x = canvas.width;
+                this.y = canvas.height - this.height - 30;
+                this.color = '#FF4757';
+                this.passed = false;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Détails de l'obstacle
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x + 5, this.y + 5, this.width - 10, 10);
+                ctx.fillRect(this.x + 5, this.y + this.height - 15, this.width - 10, 10);
+            }
+            
+            update() {
+                this.x -= gameSpeed;
+                
+                // Vérifier si l'obstacle a été dépassé
+                if (!this.passed && this.x + this.width < 100) {
+                    this.passed = true;
+                    score += 1;
+                    scoreElement.textContent = score;
+                    
+                    // Augmenter la vitesse toutes les 10 points
+                    if (score % 10 === 0) {
+                        gameSpeed += 0.5;
+                    }
+                }
+            }
+            
+            isOffScreen() {
+                return this.x + this.width < 0;
+            }
+            
+            collidesWith(player) {
+                return (
+                    player.x < this.x + this.width &&
+                    player.x + player.width > this.x &&
+                    player.y < this.y + this.height &&
+                    player.y + player.height > this.y
+                );
+            }
+        }
+        
+        // Créer le joueur et les obstacles
+        const player = new Player();
+        let obstacles = [];
+        
+        // Fonction pour créer un nouvel obstacle
+        function createObstacle() {
+            // Probabilité de créer un obstacle (plus élevée à mesure que le jeu avance)
+            const obstacleProbability = Math.min(0.02 + score * 0.0005, 0.1);
+            
+            if (Math.random() < obstacleProbability) {
+                obstacles.push(new Obstacle());
+            }
+        }
+        
+        // Fonction pour mettre à jour les vies affichées
+        function updateLivesDisplay() {
+            livesElement.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                livesElement.innerHTML += '<i class="fas fa-heart heart"></i>';
+            }
+        }
+        
+        // Fonction pour détecter les collisions
+        function checkCollisions() {
+            for (let obstacle of obstacles) {
+                if (obstacle.collidesWith(player)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        
+        // Fonction pour réinitialiser le jeu
+        function resetGame() {
+            score = 0;
+            lives = 3;
+            gameSpeed = 5;
+            frames = 0;
+            obstacles = [];
+            player.reset();
+            scoreElement.textContent = score;
+            updateLivesDisplay();
+            gameOverScreen.style.display = 'none';
+            gameRunning = true;
+            gamePaused = false;
+        }
+        
+        // Fonction pour dessiner l'arrière-plan
+        function drawBackground() {
+            // Fond bleu nuit
+            ctx.fillStyle = '#1e3c72';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Sol
+            ctx.fillStyle = '#333';
+            ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+            
+            // Lignes sur le sol
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 15);
+            ctx.lineTo(canvas.width, canvas.height - 15);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Étoiles (arrière-plan)
+            ctx.fillStyle = 'white';
+            for (let i = 0; i < 20; i++) {
+                const x = (i * 40 + frames * 0.5) % canvas.width;
+                const y = 30 + (i * 17) % 150;
+                const size = Math.random() * 2 + 1;
+                ctx.fillRect(x, y, size, size);
+            }
+        }
+        
+        // Boucle principale du jeu
+        function gameLoop() {
+            // Effacer le canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Dessiner l'arrière-plan
+            drawBackground();
+            
+            if (gameRunning && !gamePaused) {
+                // Mettre à jour et dessiner le joueur
+                player.update();
+                player.draw();
+                
+                // Créer de nouveaux obstacles
+                createObstacle();
+                
+                // Mettre à jour et dessiner les obstacles
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    obstacles[i].update();
+                    obstacles[i].draw();
+                    
+                    // Supprimer les obstacles hors écran
+                    if (obstacles[i].isOffScreen()) {
+                        obstacles.splice(i, 1);
+                    }
+                }
+                
+                // Vérifier les collisions
+                if (checkCollisions()) {
+                    lives--;
+                    updateLivesDisplay();
+                    
+                    // Supprimer tous les obstacles après une collision
+                    obstacles = [];
+                    
+                    // Vérifier si le jeu est terminé
+                    if (lives <= 0) {
+                        gameRunning = false;
+                        
+                        // Mettre à jour le meilleur score
+                        if (score > highScore) {
+                            highScore = score;
+                            localStorage.setItem('subwayHighScore', highScore);
+                            highScoreElement.textContent = highScore;
+                        }
+                        
+                        // Afficher l'écran de fin
+                        finalScoreElement.textContent = score;
+                        gameOverScreen.style.display = 'flex';
+                    }
+                }
+                
+                frames++;
+            } else if (gamePaused) {
+                // Afficher le texte "PAUSE"
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSE', canvas.width / 2, canvas.height / 2);
+                
+                ctx.font = '24px Arial';
+                ctx.fillText('Appuyez sur P pour reprendre', canvas.width / 2, canvas.height / 2 + 40);
+            }
+            
+            // Redessiner le joueur même en pause
+            player.draw();
+            
+            // Redessiner les obstacles même en pause
+            for (let obstacle of obstacles) {
+                obstacle.draw();
+            }
+            
+            // Continuer la boucle de jeu
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Gestionnaires d'événements
+        startButton.addEventListener('click', () => {
+            if (!gameRunning) {
+                resetGame();
+            }
+        });
+        
+        jumpButton.addEventListener('click', () => {
+            if (gameRunning && !gamePaused) {
+                player.jump();
+            }
+        });
+        
+        pauseButton.addEventListener('click', () => {
+            if (gameRunning) {
+                gamePaused = !gamePaused;
+                pauseButton.innerHTML = gamePaused ? 
+                    '<i class="fas fa-play"></i> Reprendre (P)' : 
+                    '<i class="fas fa-pause"></i> Pause (P)';
+            }
+        });
+        
+        restartButton.addEventListener('click', () => {
+            resetGame();
+        });
+        
+        mobileJumpButton.addEventListener('click', () => {
+            if (gameRunning && !gamePaused) {
+                player.jump();
+            }
+        });
+        
+        mobileJumpButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameRunning && !gamePaused) {
+                player.jump();
+            }
+        });
+        
+        // Contrôles clavier
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && gameRunning && !gamePaused) {
+                player.jump();
+                e.preventDefault();
+            }
+            
+            if (e.code === 'KeyP' && gameRunning) {
+                gamePaused = !gamePaused;
+                pauseButton.innerHTML = gamePaused ? 
+                    '<i class="fas fa-play"></i> Reprendre (P)' : 
+                    '<i class="fas fa-pause"></i> Pause (P)';
+            }
+            
+            if (e.code === 'Enter' && !gameRunning) {
+                resetGame();
+            }
+        });
+        
+        // Démarrer la boucle de jeu
+        gameLoop();
+        
+        // Ajuster la taille du canvas pour s'adapter à l'écran
+        function resizeCanvas() {
+            const gameWrapper = document.querySelector('.game-wrapper');
+            canvas.width = gameWrapper.clientWidth;
+            canvas.height = gameWrapper.clientHeight;
+            
+            // Ajuster la position du joueur
+            player.y = canvas.height - player.height - 30;
+            player.reset();
+            
+            // Ajuster la position des obstacles
+            for (let obstacle of obstacles) {
+                obstacle.y = canvas.height - obstacle.height - 30;
+            }
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+    </script>
+</body>
+</html>
